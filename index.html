@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AR Fruit vs Food Challenge 🍎🍔</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Google Fonts (Mali for cute kids theme) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+
+  <!-- MediaPipe Hands & Camera Utils -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    body {
+      font-family: 'Mali', cursive;
+      background: radial-gradient(circle, #fef3c7 0%, #fde68a 100%);
+      overflow-x: hidden;
+    }
+    /* Mirror the webcam */
+    #webcam {
+      transform: scaleX(-1);
+    }
+    /* Glow animations */
+    .glow-green {
+      box-shadow: 0 0 20px rgba(74, 222, 128, 0.7);
+    }
+    .glow-orange {
+      box-shadow: 0 0 20px rgba(251, 146, 60, 0.7);
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+    .floating-item {
+      animation: float 3s ease-in-out infinite;
+    }
+    /* Hand cursor visualization */
+    #hand-pointer {
+      transition: width 0.1s, height 0.1s, background-color 0.1s;
+    }
+  </style>
+</head>
+<body class="relative min-h-screen flex flex-col items-center justify-between p-4">
+
+  <!-- TOP HEADER / BRANDING -->
+  <header class="w-full max-w-5xl flex justify-between items-center z-10 bg-white/80 backdrop-blur-md p-4 rounded-2xl shadow-lg border-4 border-amber-400">
+    <div class="flex items-center space-x-3">
+      <span class="text-4xl">👨‍🍳</span>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold text-amber-800 drop-shadow-sm">AR Fruit vs Food Challenge</h1>
+        <p class="text-xs md:text-sm text-amber-600 font-semibold">ฝึกภาษาอังกฤษแสนสนุกด้วยระบบตรวจจับมือสุดล้ำ!</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-2">
+      <button id="btn-open-teacher" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2 rounded-xl shadow-md transition-all flex items-center space-x-2 border-b-4 border-amber-700 active:border-b-0 active:translate-y-1">
+        <i class="fas fa-chalkboard-teacher"></i>
+        <span>โหมดคุณครู</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="w-full max-w-5xl my-4 flex-grow flex flex-col items-center justify-center relative z-10">
+    
+    <!-- 1. START SCREEN -->
+    <div id="screen-start" class="w-full max-w-2xl bg-white rounded-3xl p-6 md:p-8 shadow-2xl border-8 border-amber-400 text-center flex flex-col space-y-6">
+      <div class="space-y-2">
+        <span class="text-7xl animate-bounce inline-block">🍎🍔</span>
+        <h2 class="text-4xl font-extrabold text-amber-900">ยินดีต้อนรับเชฟตัวน้อย!</h2>
+        <p class="text-gray-600">มาสนุกกับการแยกแยะ "ผลไม้" (Fruit) และ "อาหาร" (Food) กันเถอะ</p>
+      </div>
+
+      <!-- Mode selection -->
+      <div class="grid grid-cols-2 gap-4">
+        <button id="mode-solo" class="mode-btn active bg-amber-100 border-4 border-amber-500 text-amber-900 rounded-2xl p-4 flex flex-col items-center space-y-2 transition-all hover:scale-105">
+          <span class="text-4xl">👤</span>
+          <span class="font-bold text-lg">เล่นคนเดียว (Solo)</span>
+        </button>
+        <button id="mode-team" class="mode-btn bg-gray-50 border-4 border-gray-200 text-gray-500 rounded-2xl p-4 flex flex-col items-center space-y-2 transition-all hover:scale-105">
+          <span class="text-4xl">👥</span>
+          <span class="font-bold text-lg">เล่นเป็นทีม (Team A vs B)</span>
+        </button>
+      </div>
+
+      <!-- Difficulty Level Selection -->
+      <div class="space-y-2">
+        <h3 class="font-bold text-amber-800 text-left"><i class="fas fa-layer-group"></i> เลือกระดับความยาก:</h3>
+        <div class="grid grid-cols-3 gap-3">
+          <button data-level="1" class="level-btn bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-2 rounded-xl shadow-md border-b-4 border-green-700 active:translate-y-1 transition-all">
+            Easy (รูป + คำศัพท์)
+          </button>
+          <button data-level="2" class="level-btn bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-2 rounded-xl shadow-md border-b-4 border-orange-700 active:translate-y-1 transition-all border-4 border-white scale-105">
+            Medium (รูปภาพอย่างเดียว)
+          </button>
+          <button data-level="3" class="level-btn bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-2 rounded-xl shadow-md border-b-4 border-red-700 active:translate-y-1 transition-all">
+            Hard (คำศัพท์อย่างเดียว)
+          </button>
+        </div>
+      </div>
+
+      <!-- How to Play Section -->
+      <div class="bg-amber-50 p-4 rounded-2xl border-2 border-amber-200 text-left text-sm text-amber-900 space-y-2">
+        <p class="font-bold"><i class="fas fa-info-circle text-amber-600"></i> วิธีการเล่น:</p>
+        <ul class="list-disc list-inside space-y-1 text-xs md:text-sm">
+          <li><strong>เปิดกล้องหน้า (Webcam):</strong> เพื่อใช้งานระบบตรวจจับมือ AR</li>
+          <li><strong>คีบนิ้วเพื่อหยิบ:</strong> จีบนิ้วชี้และนิ้วโป้งชนกัน เพื่อจับวัตถุ</li>
+          <li><strong>ลากแล้วปล่อย:</strong> ลากของไปใส่กล่องฝั่งที่ถูกต้อง (ซ้าย-ผลไม้ / ขวา-อาหาร) แล้วแยกนิ้วออกเพื่อปล่อย</li>
+          <li>หากไม่มีกล้อง สามารถใช้ <strong>เมาส์คลิกซ้ายค้างเพื่อลากวาง</strong> แทนได้ทันที!</li>
+        </ul>
+      </div>
+
+      <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4">
+        <button id="btn-start-game" class="flex-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-2xl py-4 rounded-2xl shadow-xl border-b-8 border-orange-800 transition-all active:border-b-0 active:translate-y-2">
+          เริ่มความสนุกเลย! <span class="text-3xl">🎮</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. GAMEPLAY SCREEN -->
+    <div id="screen-game" class="hidden w-full h-[600px] bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border-8 border-amber-400 relative">
+      
+      <!-- WEBCAM BACKGROUND FEED (AR) -->
+      <video id="webcam" class="absolute inset-0 w-full h-full object-cover opacity-50 z-0" autoplay playsinline></video>
+      <canvas id="output_canvas" class="absolute inset-0 w-full h-full object-cover z-10 pointer-events-none"></canvas>
+
+      <!-- Glassmorphism game overlay grid -->
+      <div class="absolute inset-0 z-20 flex flex-col justify-between p-4 pointer-events-none">
+        
+        <!-- Game HUD (Top stats) -->
+        <div class="flex justify-between items-center pointer-events-auto">
+          <!-- Left: Team/Score indicator -->
+          <div class="flex space-x-3">
+            <div class="bg-white/90 backdrop-blur px-4 py-2 rounded-2xl shadow border-2 border-amber-500 flex items-center space-x-2">
+              <span class="text-xl">🏆</span>
+              <div>
+                <p id="hud-score-label" class="text-xs font-bold text-amber-800">คะแนนสะสม</p>
+                <p id="hud-score" class="text-xl font-extrabold text-amber-900">0</p>
+              </div>
+            </div>
+
+            <!-- Team status (Hidden in solo) -->
+            <div id="team-turn-indicator" class="hidden bg-white/90 backdrop-blur px-4 py-2 rounded-2xl shadow border-2 border-indigo-500 flex items-center space-x-2">
+              <span id="team-color-dot" class="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></span>
+              <div>
+                <p class="text-xs font-bold text-gray-500">ตาของทีม</p>
+                <p id="active-team-name" class="text-lg font-extrabold text-indigo-900">Team A</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center: Assistant cartoon chef advice -->
+          <div class="hidden md:flex bg-amber-50/90 backdrop-blur p-2 rounded-2xl border border-amber-300 max-w-xs items-center space-x-2 animate-bounce">
+            <span class="text-2xl">👨‍🍳</span>
+            <p id="chef-tip" class="text-xs text-amber-900 font-semibold">ลากของไปใส่ตะกร้าให้ตรงหมวดหมู่เลย!</p>
+          </div>
+
+          <!-- Right: Timer & Settings -->
+          <div class="flex items-center space-x-2">
+            <div class="bg-red-500/90 backdrop-blur text-white px-4 py-2 rounded-2xl shadow border-2 border-red-400 flex items-center space-x-2">
+              <i class="fas fa-hourglass-half text-lg animate-spin"></i>
+              <div>
+                <p class="text-xs font-bold opacity-80">เวลาที่เหลือ</p>
+                <p id="hud-timer" class="text-xl font-black">60s</p>
+              </div>
+            </div>
+
+            <button id="btn-pause" class="bg-white/80 hover:bg-white text-gray-700 p-3 rounded-xl shadow-lg border border-gray-300 active:scale-95 transition-all">
+              <i class="fas fa-pause"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Middle Area: Classification Boxes Left & Right -->
+        <div class="flex-grow flex justify-between items-center my-4 relative">
+          
+          <!-- LEFT BOX: FRUIT BOX (🍎) -->
+          <div id="box-fruit" class="w-1/4 max-w-[180px] h-48 bg-green-500/20 hover:bg-green-500/30 border-4 border-dashed border-green-500 rounded-3xl flex flex-col items-center justify-center p-3 text-center transition-all pointer-events-auto shadow-inner">
+            <span class="text-5xl drop-shadow">🧺</span>
+            <span class="text-3xl mt-1">🍎</span>
+            <p class="text-lg font-black text-green-100 tracking-wider bg-green-600/80 px-2 py-0.5 rounded-full mt-2 border border-green-400">FRUIT</p>
+            <p class="text-[10px] text-green-200 mt-1 font-semibold">ตะกร้าผลไม้</p>
+          </div>
+
+          <!-- TARGET ARAG-DROP OBJECT IN MIDDLE -->
+          <div id="drag-item-container" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <!-- Active draggable element -->
+            <div id="draggable-item" class="pointer-events-auto cursor-grab active:cursor-grabbing bg-white/95 p-4 rounded-3xl shadow-2xl border-4 border-amber-300 flex flex-col items-center justify-center space-y-1 relative transform select-none" style="width: 130px; height: 130px; left: 50%; top: 50%; margin-left: -65px; margin-top: -65px; position: absolute;">
+              <!-- Inner content dynamic based on difficulty level -->
+              <span id="item-emoji" class="text-5xl">🍎</span>
+              <span id="item-word" class="text-base font-bold text-amber-900 tracking-wide">Apple</span>
+            </div>
+          </div>
+
+          <!-- RIGHT BOX: FOOD BOX (🍔) -->
+          <div id="box-food" class="w-1/4 max-w-[180px] h-48 bg-orange-500/20 hover:bg-orange-500/30 border-4 border-dashed border-orange-500 rounded-3xl flex flex-col items-center justify-center p-3 text-center transition-all pointer-events-auto shadow-inner">
+            <span class="text-5xl drop-shadow">🧺</span>
+            <span class="text-3xl mt-1">🍔</span>
+            <p class="text-lg font-black text-orange-100 tracking-wider bg-orange-600/80 px-2 py-0.5 rounded-full mt-2 border border-orange-400">FOOD</p>
+            <p class="text-[10px] text-orange-200 mt-1 font-semibold">ตะกร้าอาหาร</p>
+          </div>
+
+        </div>
+
+        <!-- Bottom Area: Extra Info / Level Info -->
+        <div class="flex justify-between items-center pointer-events-auto">
+          <div class="bg-black/60 backdrop-blur px-3 py-1.5 rounded-xl text-xs text-white flex items-center space-x-2">
+            <i class="fas fa-brain text-amber-400"></i>
+            <span id="hud-level-text">ระดับ: Easy</span>
+          </div>
+
+          <div id="hud-mediapipe-status" class="bg-red-500/80 backdrop-blur px-3 py-1.5 rounded-xl text-xs text-white flex items-center space-x-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+            <span id="status-text">ใช้ระบบสำรอง (เมาส์)</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- VISUAL FEEDBACK OVERLAYS -->
+      <!-- Correct Alert overlay -->
+      <div id="feedback-correct" class="hidden absolute inset-0 z-30 bg-green-500/30 flex flex-col items-center justify-center animate-fade-in pointer-events-none">
+        <div class="bg-white p-6 rounded-3xl shadow-2xl border-8 border-green-500 text-center transform scale-90 animate-bounce">
+          <span class="text-7xl">⭐️⭐️⭐️</span>
+          <h3 class="text-3xl font-black text-green-600 mt-2">Correct! เก่งมากครับ</h3>
+          <p class="text-green-800 font-bold" id="feedback-score-plus">+10 คะแนน</p>
+        </div>
+      </div>
+
+      <!-- Incorrect Alert overlay -->
+      <div id="feedback-wrong" class="hidden absolute inset-0 z-30 bg-red-500/30 flex flex-col items-center justify-center pointer-events-none">
+        <div class="bg-white p-6 rounded-3xl shadow-2xl border-8 border-red-500 text-center animate-shake">
+          <span class="text-7xl">❌</span>
+          <h3 class="text-3xl font-black text-red-500 mt-2">Try Again! ลองอีกครั้งนะ</h3>
+          <p class="text-red-800 font-bold">-5 คะแนน</p>
+        </div>
+      </div>
+
+      <!-- PAUSE OVERLAY -->
+      <div id="screen-pause" class="hidden absolute inset-0 z-40 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center space-y-4">
+        <div class="bg-white p-8 rounded-3xl border-4 border-amber-400 max-w-sm text-center space-y-4">
+          <h3 class="text-3xl font-black text-amber-800"><i class="fas fa-pause-circle"></i> พักการแข่งขัน</h3>
+          <p class="text-gray-600">เกมถูกหยุดชั่วคราว พร้อมแล้วค่อยกลับไปเล่นกันต่อนะ!</p>
+          <button id="btn-resume" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl shadow-lg border-b-4 border-green-700">
+            กลับเข้าสู่เกม <i class="fas fa-play ml-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIRTUAL POINTER VISUALIZATION FOR HANDS -->
+      <div id="hand-pointer" class="absolute w-6 h-6 rounded-full border-4 border-amber-400 bg-amber-200/50 pointer-events-none z-50 hidden shadow-[0_0_10px_#f59e0b]"></div>
+    </div>
+
+    <!-- 3. GAME OVER SCREEN -->
+    <div id="screen-gameover" class="hidden w-full max-w-2xl bg-white rounded-3xl p-6 md:p-8 shadow-2xl border-8 border-amber-400 text-center flex flex-col space-y-6">
+      <div class="space-y-1">
+        <span class="text-7xl animate-pulse inline-block">👑</span>
+        <h2 class="text-4xl font-extrabold text-amber-900">สิ้นสุดการท้าทาย!</h2>
+        <p class="text-gray-600">ยินดีด้วยกับการเรียนรู้ผ่านความสนุกในวันนี้!</p>
+      </div>
+
+      <!-- Scores Display (Solo vs Teams) -->
+      <div id="result-solo-block" class="bg-amber-50 p-6 rounded-2xl border-2 border-amber-200 grid grid-cols-3 gap-4">
+        <div class="text-center">
+          <p class="text-xs text-gray-500 font-bold uppercase">คะแนนทั้งหมด</p>
+          <p id="res-score" class="text-3xl font-black text-amber-700">0</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xs text-green-600 font-bold uppercase">ตอบถูก</p>
+          <p id="res-correct" class="text-3xl font-black text-green-600">0</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xs text-red-600 font-bold uppercase">ตอบผิด</p>
+          <p id="res-wrong" class="text-3xl font-black text-red-600">0</p>
+        </div>
+      </div>
+
+      <!-- Team Score block (Only shows if multiplayer was active) -->
+      <div id="result-team-block" class="hidden bg-indigo-50 p-6 rounded-2xl border-2 border-indigo-200 flex flex-col space-y-4">
+        <h3 class="font-extrabold text-indigo-900 text-lg">📊 ผลคะแนนรวมการแบ่งกลุ่ม</h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-blue-100 p-3 rounded-xl border border-blue-200">
+            <span class="text-2xl">🔵</span>
+            <p class="font-bold text-blue-900">Team A</p>
+            <p id="res-team-a-score" class="text-3xl font-black text-blue-800">0</p>
+          </div>
+          <div class="bg-red-100 p-3 rounded-xl border border-red-200">
+            <span class="text-2xl">🔴</span>
+            <p class="font-bold text-red-900">Team B</p>
+            <p id="res-team-b-score" class="text-3xl font-black text-red-800">0</p>
+          </div>
+        </div>
+        <div id="team-winner-announce" class="text-xl font-bold text-indigo-900 text-center py-2 bg-white rounded-lg border-2 border-indigo-300">
+          🎉 Team A ชนะไปในรอบนี้!
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4">
+        <button id="btn-restart" class="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-black text-xl py-3 rounded-2xl shadow-xl border-b-6 border-emerald-800 active:border-b-0 active:translate-y-1">
+          ท้าทายใหม่อีกครั้ง <i class="fas fa-undo ml-1"></i>
+        </button>
+        <button id="btn-go-start" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-bold text-xl py-3 rounded-2xl shadow-xl border-b-6 border-gray-700 active:border-b-0 active:translate-y-1">
+          กลับไปหน้าแรก <i class="fas fa-home ml-1"></i>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- TEACHER PANEL MODAL -->
+  <div id="modal-teacher" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border-8 border-amber-400 max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b-2 border-amber-100 pb-3">
+        <h3 class="text-2xl font-black text-amber-800 flex items-center space-x-2">
+          <i class="fas fa-chalkboard-teacher"></i>
+          <span>ระบบตั้งค่าสำหรับคุณครู (Teacher Control)</span>
+        </h3>
+        <button id="btn-close-teacher" class="text-gray-500 hover:text-red-500 text-2xl transition-all"><i class="fas fa-times-circle"></i></button>
+      </div>
+
+      <!-- Teacher Settings form -->
+      <div class="space-y-4">
+        
+        <!-- Game Options -->
+        <div class="grid grid-cols-2 gap-4 bg-amber-50 p-4 rounded-2xl border border-amber-200">
+          <div>
+            <label class="block text-sm font-bold text-amber-900 mb-1">เวลาในการเล่นต่อรอบ (วินาที)</label>
+            <input type="number" id="cfg-timer" value="60" min="10" max="300" class="w-full p-2.5 rounded-xl border-2 border-amber-300 focus:outline-amber-500 text-amber-900 font-bold">
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-amber-900 mb-1">สวิตช์ระบบเสียง</label>
+            <div class="flex items-center mt-2">
+              <input type="checkbox" id="cfg-audio" checked class="w-5 h-5 accent-amber-600 rounded">
+              <span class="ml-2 text-sm text-gray-700 font-semibold">เปิดใช้งานเสียงเอฟเฟกต์</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add custom vocabularies -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-amber-900 flex items-center space-x-1">
+            <span>➕ เพิ่มคำศัพท์เข้าสู่คลังบทเรียน</span>
+          </h4>
+          <div class="grid grid-cols-4 gap-2">
+            <input type="text" id="add-emoji" placeholder="อิโมจิ เช่น 🥑" class="p-2.5 rounded-xl border-2 border-gray-300 col-span-1 text-center text-lg">
+            <input type="text" id="add-word" placeholder="คำศัพท์อังกฤษ เช่น Avocado" class="p-2.5 rounded-xl border-2 border-gray-300 col-span-2">
+            <select id="add-category" class="p-2.5 rounded-xl border-2 border-gray-300 col-span-1 font-bold text-sm">
+              <option value="fruit">🍌 ผลไม้</option>
+              <option value="food">🍕 อาหาร</option>
+            </select>
+          </div>
+          <button id="btn-add-vocab" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 rounded-xl border-b-4 border-amber-700 active:translate-y-1">
+            <i class="fas fa-plus"></i> เพิ่มคำศัพท์ลงในคลัง
+          </button>
+        </div>
+
+        <!-- Vocabularies List for Management -->
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-amber-900">📚 คลังคำศัพท์ปัจจุบัน (<span id="vocab-count">0</span> รายการ)</h4>
+            <button id="btn-reset-vocab" class="text-xs text-red-500 font-semibold hover:underline">รีเซ็ตคลังศัพท์เริ่มต้น</button>
+          </div>
+          <div class="border border-gray-200 rounded-2xl h-44 overflow-y-auto p-2 bg-gray-50 grid grid-cols-2 md:grid-cols-3 gap-2" id="vocab-list-container">
+            <!-- Populated via Javascript -->
+          </div>
+        </div>
+
+      </div>
+
+      <div class="border-t-2 border-amber-100 pt-3 flex justify-end">
+        <button id="btn-save-teacher" class="bg-green-500 hover:bg-green-600 text-white font-bold px-6 py-2.5 rounded-xl border-b-4 border-green-700 active:translate-y-1">
+          บันทึกการตั้งค่าทั้งหมด
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="w-full text-center text-xs text-amber-800 font-semibold mt-4 py-2 bg-white/40 backdrop-blur rounded-xl max-w-5xl">
+    © 2026 AR Fruit vs Food Challenge | ร่วมสร้างสรรค์ความรู้ยุคใหม่ด้วยเทคโนโลยีจำลองโลกเสมือน
+  </footer>
+
+  <script>
+    // --- 1. GAME DATA & CONFIGURATION ---
+    const defaultVocabulary = [
+      // Fruits
+      { emoji: "Apple 🍎", word: "Apple", category: "fruit" },
+      { emoji: "Banana 🍌", word: "Banana", category: "fruit" },
+      { emoji: "Orange 🍊", word: "Orange", category: "fruit" },
+      { emoji: "Watermelon 🍉", word: "Watermelon", category: "fruit" },
+      { emoji: "Strawberry 🍓", word: "Strawberry", category: "fruit" },
+      { emoji: "Grape 🍇", word: "Grape", category: "fruit" },
+      { emoji: "Mango 🥭", word: "Mango", category: "fruit" },
+      { emoji: "Pineapple 🍍", word: "Pineapple", category: "fruit" },
+      { emoji: "Coconut 🥥", word: "Coconut", category: "fruit" },
+      { emoji: "Cherry 🍒", word: "Cherry", category: "fruit" },
+      // Foods
+      { emoji: "Rice 🍚", word: "Rice", category: "food" },
+      { emoji: "Pizza 🍕", word: "Pizza", category: "food" },
+      { emoji: "Hamburger 🍔", word: "Hamburger", category: "food" },
+      { emoji: "Cake 🍰", word: "Cake", category: "food" },
+      { emoji: "Egg 🥚", word: "Egg", category: "food" },
+      { emoji: "Noodles 🍜", word: "Noodles", category: "food" },
+      { emoji: "Bread 🍞", word: "Bread", category: "food" },
+      { emoji: "Sandwich 🥪", word: "Sandwich", category: "food" },
+      { emoji: "Soup 🍲", word: "Soup", category: "food" },
+      { emoji: "Chicken 🍗", word: "Chicken", category: "food" }
+    ];
+
+    let vocabulary = [...defaultVocabulary];
+
+    // Game state variables
+    let gameState = {
+      activeScreen: 'start', // start, game, gameover
+      mode: 'solo', // solo, team
+      level: 2, // 1 (Easy), 2 (Medium), 3 (Hard)
+      timeLimit: 60,
+      timeLeft: 60,
+      audioEnabled: true,
+      currentScore: 0,
+      correctCount: 0,
+      wrongCount: 0,
+      
+      // Team mode state
+      teamTurn: 'A', // 'A' or 'B'
+      teamAScore: 0,
+      teamBScore: 0,
+      teamTurnsCount: 0, // keeps track of alternates
+
+      activeItem: null,
+      isPaused: false
+    };
+
+    // System configuration (Teacher adjustable)
+    let systemConfig = {
+      timeLimit: 60,
+      audioEnabled: true
+    };
+
+    // MediaPipe & Interaction configuration
+    let handsDetector = null;
+    let cameraUtil = null;
+    let isHandsLoaded = false;
+    let isPinching = false;
+    let indexFingerPos = { x: 0, y: 0 };
+    let thumbFingerPos = { x: 0, y: 0 };
+    let pointerSmooth = { x: 500, y: 300 }; // screen coords
+
+    // Mouse drag fallbacks
+    let isDraggingMouse = false;
+    let mouseOffset = { x: 0, y: 0 };
+
+    // Built-in Web Audio API Synthesizer (No dependency on external sound files)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playTone(freq, type, duration) {
+      if (!gameState.audioEnabled) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.type = type;
+        
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        console.log("Audio play error", e);
+      }
+    }
+
+    function soundCorrect() {
+      playTone(523.25, 'sine', 0.15); // C5
+      setTimeout(() => playTone(659.25, 'sine', 0.25), 100); // E5
+    }
+
+    function soundWrong() {
+      playTone(220, 'triangle', 0.3); // A3
+    }
+
+    function soundGameOver() {
+      playTone(523.25, 'sine', 0.15);
+      setTimeout(() => playTone(659.25, 'sine', 0.15), 100);
+      setTimeout(() => playTone(783.99, 'sine', 0.15), 200);
+      setTimeout(() => playTone(1046.50, 'sine', 0.5), 300); // Higher C6 chord
+    }
+
+    // --- 2. SCREEN CONTROLLERS ---
+    function showScreen(screenId) {
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-gameover').classList.add('hidden');
+      
+      document.getElementById('screen-' + screenId).classList.remove('hidden');
+      gameState.activeScreen = screenId;
+
+      if (screenId === 'game') {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    }
+
+    // --- 3. TEACHER MODE HANDLERS ---
+    function renderVocabList() {
+      const container = document.getElementById('vocab-list-container');
+      const countEl = document.getElementById('vocab-count');
+      container.innerHTML = '';
+      countEl.textContent = vocabulary.length;
+
+      vocabulary.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = "bg-white p-2.5 rounded-xl border border-amber-200 flex items-center justify-between text-xs";
+        card.innerHTML = `
+          <div class="flex items-center space-x-1 overflow-hidden">
+            <span class="text-lg">${item.emoji.split(' ').pop() || item.emoji}</span>
+            <div class="truncate">
+              <p class="font-bold text-gray-800">${item.word}</p>
+              <p class="text-[9px] font-semibold text-gray-400 uppercase">${item.category}</p>
+            </div>
+          </div>
+          <button onclick="removeVocab(${index})" class="text-red-400 hover:text-red-600 p-1"><i class="fas fa-trash-alt"></i></button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    window.removeVocab = function(index) {
+      vocabulary.splice(index, 1);
+      renderVocabList();
+    };
+
+    // --- 4. GAME PLAYLOGIC ---
+    let timerInterval = null;
+
+    function startTimer() {
+      gameState.timeLeft = systemConfig.timeLimit;
+      document.getElementById('hud-timer').textContent = gameState.timeLeft + 's';
+      
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (gameState.isPaused) return;
+
+        gameState.timeLeft--;
+        document.getElementById('hud-timer').textContent = gameState.timeLeft + 's';
+
+        if (gameState.timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+    }
+
+    function generateNextItem() {
+      if (vocabulary.length === 0) {
+        vocabulary = [...defaultVocabulary];
+      }
+      
+      // Select random item
+      const randIdx = Math.floor(Math.random() * vocabulary.length);
+      const item = vocabulary[randIdx];
+      gameState.activeItem = item;
+
+      // Extract raw emoji
+      const emojiMatch = item.emoji.match(/[\u{1F300}-\u{1F9FF}]/u);
+      const emojiChar = emojiMatch ? emojiMatch[0] : "🍏";
+
+      // Apply elements design based on current level
+      const emojiEl = document.getElementById('item-emoji');
+      const wordEl = document.getElementById('item-word');
+
+      if (gameState.level === 1) { // Easy: Image + Word
+        emojiEl.textContent = emojiChar;
+        emojiEl.style.display = 'block';
+        wordEl.textContent = item.word;
+        wordEl.style.display = 'block';
+      } else if (gameState.level === 2) { // Medium: Image only
+        emojiEl.textContent = emojiChar;
+        emojiEl.style.display = 'block';
+        wordEl.textContent = '';
+        wordEl.style.display = 'none';
+      } else { // Hard: Word only
+        emojiEl.textContent = '';
+        emojiEl.style.display = 'none';
+        wordEl.textContent = item.word;
+        wordEl.style.display = 'block';
+      }
+
+      // Reset coordinates of middle element
+      resetDraggablePosition();
+    }
+
+    function resetDraggablePosition() {
+      const container = document.getElementById('screen-game');
+      const itemEl = document.getElementById('draggable-item');
+      
+      // Center coordinates
+      const rect = container.getBoundingClientRect();
+      const left = rect.width / 2;
+      const top = rect.height / 2;
+
+      itemEl.style.left = left + 'px';
+      itemEl.style.top = top + 'px';
+      itemEl.classList.add('floating-item');
+    }
+
+    // Checking drag & drop collisions
+    function checkClassification(chosenCategory) {
+      const currentItem = gameState.activeItem;
+      const isCorrect = currentItem.category === chosenCategory;
+
+      if (isCorrect) {
+        // Handle positive feedback
+        soundCorrect();
+        if (gameState.mode === 'solo') {
+          gameState.currentScore += 10;
+        } else {
+          if (gameState.teamTurn === 'A') gameState.teamAScore += 10;
+          else gameState.teamBScore += 10;
+        }
+        gameState.correctCount++;
+        showFeedbackOverlay('correct');
+      } else {
+        // Handle negative feedback
+        soundWrong();
+        if (gameState.mode === 'solo') {
+          gameState.currentScore = Math.max(0, gameState.currentScore - 5);
+        } else {
+          if (gameState.teamTurn === 'A') gameState.teamAScore = Math.max(0, gameState.teamAScore - 5);
+          else gameState.teamBScore = Math.max(0, gameState.teamBScore - 5);
+        }
+        gameState.wrongCount++;
+        showFeedbackOverlay('wrong');
+      }
+
+      // Update HUD scoring
+      updateHUD();
+
+      // Switch Team turns if Multiplayer mode is selected
+      if (gameState.mode === 'team') {
+        gameState.teamTurn = gameState.teamTurn === 'A' ? 'B' : 'A';
+        updateHUDTeamTurn();
+      }
+
+      // Spawn next vocabulary item after delayed reaction
+      setTimeout(() => {
+        generateNextItem();
+      }, 1000);
+    }
+
+    function showFeedbackOverlay(type) {
+      const el = document.getElementById('feedback-' + type);
+      el.classList.remove('hidden');
+      setTimeout(() => {
+        el.classList.add('hidden');
+      }, 1000);
+    }
+
+    function updateHUD() {
+      if (gameState.mode === 'solo') {
+        document.getElementById('hud-score-label').textContent = 'คะแนนสะสม';
+        document.getElementById('hud-score').textContent = gameState.currentScore;
+      } else {
+        document.getElementById('hud-score-label').textContent = 'คะแนนทีมเอ';
+        document.getElementById('hud-score').textContent = `${gameState.teamAScore} (B: ${gameState.teamBScore})`;
+      }
+    }
+
+    function updateHUDTeamTurn() {
+      const indicator = document.getElementById('team-turn-indicator');
+      const nameEl = document.getElementById('active-team-name');
+      const dotEl = document.getElementById('team-color-dot');
+
+      if (gameState.mode === 'team') {
+        indicator.classList.remove('hidden');
+        nameEl.textContent = gameState.teamTurn === 'A' ? '🔵 Team A' : '🔴 Team B';
+        if (gameState.teamTurn === 'A') {
+          dotEl.className = "w-3 h-3 rounded-full bg-blue-500 animate-pulse";
+        } else {
+          dotEl.className = "w-3 h-3 rounded-full bg-red-500 animate-pulse";
+        }
+      } else {
+        indicator.classList.add('hidden');
+      }
+    }
+
+    function endGame() {
+      soundGameOver();
+      showScreen('gameover');
+
+      if (gameState.mode === 'solo') {
+        document.getElementById('result-solo-block').classList.remove('hidden');
+        document.getElementById('result-team-block').classList.add('hidden');
+
+        document.getElementById('res-score').textContent = gameState.currentScore;
+        document.getElementById('res-correct').textContent = gameState.correctCount;
+        document.getElementById('res-wrong').textContent = gameState.wrongCount;
+      } else {
+        document.getElementById('result-solo-block').classList.add('hidden');
+        document.getElementById('result-team-block').classList.remove('hidden');
+
+        document.getElementById('res-team-a-score').textContent = gameState.teamAScore;
+        document.getElementById('res-team-b-score').textContent = gameState.teamBScore;
+
+        const winnerAnnounce = document.getElementById('team-winner-announce');
+        if (gameState.teamAScore > gameState.teamBScore) {
+          winnerAnnounce.textContent = "🎉 ยินดีด้วย! 🔵 Team A ชนะไปในรอบนี้!";
+          winnerAnnounce.className = "text-xl font-bold text-blue-900 text-center py-2 bg-blue-100 rounded-lg border-2 border-blue-300";
+        } else if (gameState.teamBScore > gameState.teamAScore) {
+          winnerAnnounce.textContent = "🎉 ยินดีด้วย! 🔴 Team B ชนะไปในรอบนี้!";
+          winnerAnnounce.className = "text-xl font-bold text-red-900 text-center py-2 bg-red-100 rounded-lg border-2 border-red-300";
+        } else {
+          winnerAnnounce.textContent = "🤝 เก่งคู่เลย! เสมอกันไปอย่างยอดเยี่ยม!";
+          winnerAnnounce.className = "text-xl font-bold text-indigo-900 text-center py-2 bg-indigo-100 rounded-lg border-2 border-indigo-300";
+        }
+      }
+    }
+
+    // --- 5. INTERACTIVE COORDINATE DETECTS (HANDS + MOUSE PHYSICS) ---
+
+    // Apply limits and bounding boxes to detect if element is dropped into boxes
+    function handleDropEvaluation(x, y) {
+      const container = document.getElementById('screen-game');
+      const boxFruit = document.getElementById('box-fruit');
+      const boxFood = document.getElementById('box-food');
+
+      const contRect = container.getBoundingClientRect();
+      const fruitRect = boxFruit.getBoundingClientRect();
+      const foodRect = boxFood.getBoundingClientRect();
+
+      // Convert global screen x,y to relative boundaries
+      const relativeX = x - contRect.left;
+      const relativeY = y - contRect.top;
+
+      // Evaluation zones checking
+      const inFruitZone = (
+        relativeX >= (fruitRect.left - contRect.left) &&
+        relativeX <= (fruitRect.right - contRect.left) &&
+        relativeY >= (fruitRect.top - contRect.top) &&
+        relativeY <= (fruitRect.bottom - contRect.top)
+      );
+
+      const inFoodZone = (
+        relativeX >= (foodRect.left - contRect.left) &&
+        relativeX <= (foodRect.right - contRect.left) &&
+        relativeY >= (foodRect.top - contRect.top) &&
+        relativeY <= (foodRect.bottom - contRect.top)
+      );
+
+      if (inFruitZone) {
+        checkClassification('fruit');
+      } else if (inFoodZone) {
+        checkClassification('food');
+      } else {
+        // Slide back to center if dropped outside
+        resetDraggablePosition();
+      }
+    }
+
+    // Dynamic Tracking & Rendering loops
+    function updateObjectDragCoordinates(x, y) {
+      const draggable = document.getElementById('draggable-item');
+      draggable.classList.remove('floating-item');
+      draggable.style.left = x + 'px';
+      draggable.style.top = y + 'px';
+    }
+
+    // --- MOUSE/TOUCH EMBEDDINGS (BACKUP SYSTEM) ---
+    const draggableItem = document.getElementById('draggable-item');
+
+    draggableItem.addEventListener('mousedown', (e) => {
+      if (gameState.activeScreen !== 'game' || gameState.isPaused) return;
+      isDraggingMouse = true;
+      const rect = draggableItem.getBoundingClientRect();
+      
+      mouseOffset.x = e.clientX - rect.left - rect.width/2;
+      mouseOffset.y = e.clientY - rect.top - rect.height/2;
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDraggingMouse) return;
+      
+      const container = document.getElementById('screen-game');
+      const contRect = container.getBoundingClientRect();
+      
+      let relativeX = e.clientX - contRect.left - mouseOffset.x;
+      let relativeY = e.clientY - contRect.top - mouseOffset.y;
+
+      // Bound within container
+      relativeX = Math.max(50, Math.min(contRect.width - 50, relativeX));
+      relativeY = Math.max(50, Math.min(contRect.height - 50, relativeY));
+
+      updateObjectDragCoordinates(relativeX, relativeY);
+    });
+
+    document.addEventListener('mouseup', (e) => {
+      if (!isDraggingMouse) return;
+      isDraggingMouse = false;
+      handleDropEvaluation(e.clientX, e.clientY);
+    });
+
+    // Touch event fallbacks for mobile browsers
+    draggableItem.addEventListener('touchstart', (e) => {
+      if (gameState.activeScreen !== 'game' || gameState.isPaused) return;
+      isDraggingMouse = true;
+      const rect = draggableItem.getBoundingClientRect();
+      const touch = e.touches[0];
+      
+      mouseOffset.x = touch.clientX - rect.left - rect.width/2;
+      mouseOffset.y = touch.clientY - rect.top - rect.height/2;
+    });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!isDraggingMouse) return;
+      const touch = e.touches[0];
+      const container = document.getElementById('screen-game');
+      const contRect = container.getBoundingClientRect();
+      
+      let relativeX = touch.clientX - contRect.left - mouseOffset.x;
+      let relativeY = touch.clientY - contRect.top - mouseOffset.y;
+
+      relativeX = Math.max(50, Math.min(contRect.width - 50, relativeX));
+      relativeY = Math.max(50, Math.min(contRect.height - 50, relativeY));
+
+      updateObjectDragCoordinates(relativeX, relativeY);
+    });
+
+    document.addEventListener('touchend', (e) => {
+      if (!isDraggingMouse) return;
+      isDraggingMouse = false;
+      const touch = e.changedTouches[0];
+      handleDropEvaluation(touch.clientX, touch.clientY);
+    });
+
+
+    // --- 6. MEDIAPIPE AR HANDS TRACKING SYSTEM ---
+    function initMediaPipe() {
+      const video = document.getElementById('webcam');
+      const pointer = document.getElementById('hand-pointer');
+      const mpStatus = document.getElementById('hud-mediapipe-status');
+      const statusText = document.getElementById('status-text');
+
+      handsDetector = new Hands({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+
+      handsDetector.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.6
+      });
+
+      handsDetector.onResults(onHandResults);
+
+      cameraUtil = new Camera(video, {
+        onFrame: async () => {
+          if (gameState.activeScreen === 'game' && !gameState.isPaused) {
+            await handsDetector.send({ image: video });
+          }
+        },
+        width: 640,
+        height: 480
+      });
+
+      cameraUtil.start()
+        .then(() => {
+          isHandsLoaded = true;
+          mpStatus.className = "bg-green-500/80 backdrop-blur px-3 py-1.5 rounded-xl text-xs text-white flex items-center space-x-2";
+          statusText.textContent = "เปิดกล้อง AR สำเร็จ";
+          pointer.classList.remove('hidden');
+        })
+        .catch((err) => {
+          console.warn("Camera init failed: ", err);
+          mpStatus.className = "bg-red-500/80 backdrop-blur px-3 py-1.5 rounded-xl text-xs text-white flex items-center space-x-2";
+          statusText.textContent = "กล้องปิดอยู่ (เล่นผ่านเมาส์ได้)";
+          pointer.classList.add('hidden');
+        });
+    }
+
+    // Processing hand landmark arrays on results
+    function onHandResults(results) {
+      const pointer = document.getElementById('hand-pointer');
+      const container = document.getElementById('screen-game');
+      const draggable = document.getElementById('draggable-item');
+      
+      const contRect = container.getBoundingClientRect();
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const landmarks = results.multiHandLandmarks[0];
+        
+        // Landmark 8: Index Finger Tip, Landmark 4: Thumb Tip
+        const indexTip = landmarks[8];
+        const thumbTip = landmarks[4];
+
+        // Mirror horizontal coordination since webcam is scaled mirrored
+        const targetX = (1 - indexTip.x) * contRect.width;
+        const targetY = indexTip.y * contRect.height;
+
+        // Smooth cursor translation (lerp)
+        pointerSmooth.x += (targetX - pointerSmooth.x) * 0.4;
+        pointerSmooth.y += (targetY - pointerSmooth.y) * 0.4;
+
+        // Update virtual pointer overlay coordinates
+        pointer.style.left = pointerSmooth.x + 'px';
+        pointer.style.top = pointerSmooth.y + 'px';
+        pointer.classList.remove('hidden');
+
+        // Evaluate distance for Pinch Gesture
+        const dx = indexTip.x - thumbTip.x;
+        const dy = indexTip.y - thumbTip.y;
+        const dz = indexTip.z - thumbTip.z;
+        const distance = Math.sqrt(dx*dx + dy*dy + dz*dz);
+
+        // Adjust tracking sensitivity parameters
+        const pinchThreshold = 0.05; 
+
+        if (distance < pinchThreshold) {
+          // Hand gesture is PINCHING (Picking up item)
+          if (!isPinching) {
+            isPinching = true;
+            pointer.style.backgroundColor = "rgba(239, 68, 68, 0.8)"; // Red feedback indicator
+            pointer.style.transform = "scale(0.8)";
+            playTone(400, 'sine', 0.05); // Grab audio blip
+          }
+
+          // Drag the center element with smoothed finger coordinates
+          updateObjectDragCoordinates(pointerSmooth.x, pointerSmooth.y);
+
+        } else {
+          // Hand gesture is RELEASED
+          if (isPinching) {
+            isPinching = false;
+            pointer.style.backgroundColor = "rgba(251, 191, 36, 0.5)"; // Reset yellow indicator
+            pointer.style.transform = "scale(1.0)";
+
+            // Check dynamic drop location coordinates
+            const globalX = contRect.left + pointerSmooth.x;
+            const globalY = contRect.top + pointerSmooth.y;
+            handleDropEvaluation(globalX, globalY);
+          }
+        }
+      } else {
+        // Hide pointer representation if hands are not in framework
+        pointer.classList.add('hidden');
+        if (isPinching) {
+          isPinching = false;
+          resetDraggablePosition();
+        }
+      }
+    }
+
+
+    // --- 7. DOM CONTROLS & LISTENERS INTERFACE ---
+    window.addEventListener('load', () => {
+      renderVocabList();
+      
+      // Initialize levels selector buttons
+      const levelBtns = document.querySelectorAll('.level-btn');
+      levelBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          levelBtns.forEach(b => b.className = "level-btn bg-amber-500/80 hover:bg-amber-600 text-white font-bold py-3 px-2 rounded-xl shadow-md border-b-4 border-amber-700 active:translate-y-1 transition-all");
+          
+          btn.className = "level-btn bg-amber-600 text-white font-black py-3 px-2 rounded-xl shadow-md border-b-4 border-amber-800 border-4 border-white scale-105 transition-all";
+          gameState.level = parseInt(btn.dataset.level);
+        });
+      });
+
+      // Mode switch
+      const modeSolo = document.getElementById('mode-solo');
+      const modeTeam = document.getElementById('mode-team');
+
+      modeSolo.addEventListener('click', () => {
+        modeSolo.className = "mode-btn active bg-amber-100 border-4 border-amber-500 text-amber-900 rounded-2xl p-4 flex flex-col items-center space-y-2 transition-all hover:scale-105";
+        modeTeam.className = "mode-btn bg-gray-50 border-4 border-gray-200 text-gray-500 rounded-2xl p-4 flex flex-col items-center space-y-2 transition-all hover:scale-105";
+        gameState.mode = 'solo';
+      });
+
+      modeTeam.addEventListener('click', () => {
+        modeTeam.className = "mode-btn active bg-indigo-100 border-4 border-indigo-500 text-indigo-900 rounded-2xl p-4 flex flex-col items-center space-y-2 transition-all hover:scale-105";
+        modeSolo.className = "mode-btn bg-gray-50 border-4 border-gray-200 text-gray-500 rounded-2xl p-4 flex flex-col items-center space-y-2 transition-all hover:scale-105";
+        gameState.mode = 'team';
+      });
+
+      // Actions button links
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        // Setup initial scores and reset turns
+        gameState.currentScore = 0;
+        gameState.correctCount = 0;
+        gameState.wrongCount = 0;
+        gameState.teamAScore = 0;
+        gameState.teamBScore = 0;
+        gameState.teamTurn = 'A';
+        gameState.isPaused = false;
+
+        document.getElementById('hud-level-text').textContent = `ระดับ: ${gameState.level === 1 ? 'Easy' : gameState.level === 2 ? 'Medium' : 'Hard'}`;
+
+        updateHUD();
+        updateHUDTeamTurn();
+        generateNextItem();
+        showScreen('game');
+
+        // Delay Webcams connection to maximize user focus
+        if (!isHandsLoaded) {
+          initMediaPipe();
+        }
+      });
+
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        gameState.isPaused = true;
+        document.getElementById('screen-pause').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        gameState.isPaused = false;
+        document.getElementById('screen-pause').classList.add('hidden');
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        gameState.currentScore = 0;
+        gameState.correctCount = 0;
+        gameState.wrongCount = 0;
+        gameState.teamAScore = 0;
+        gameState.teamBScore = 0;
+        gameState.teamTurn = 'A';
+        gameState.isPaused = false;
+
+        updateHUD();
+        updateHUDTeamTurn();
+        generateNextItem();
+        showScreen('game');
+      });
+
+      document.getElementById('btn-go-start').addEventListener('click', () => {
+        showScreen('start');
+      });
+
+      // --- TEACHER MODAL CONTROLS ---
+      const modalTeacher = document.getElementById('modal-teacher');
+      document.getElementById('btn-open-teacher').addEventListener('click', () => {
+        document.getElementById('cfg-timer').value = systemConfig.timeLimit;
+        document.getElementById('cfg-audio').checked = systemConfig.audioEnabled;
+        renderVocabList();
+        modalTeacher.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-teacher').addEventListener('click', () => {
+        modalTeacher.classList.add('hidden');
+      });
+
+      document.getElementById('btn-add-vocab').addEventListener('click', () => {
+        const emojiInput = document.getElementById('add-emoji').value.trim();
+        const wordInput = document.getElementById('add-word').value.trim();
+        const categoryInput = document.getElementById('add-category').value;
+
+        if (!wordInput) {
+          alert('กรุณากรอกคำศัพท์ภาษาอังกฤษ');
+          return;
+        }
+
+        // Auto prepend emoji spacing if required
+        const formattedEmoji = emojiInput ? `${wordInput} ${emojiInput}` : wordInput;
+
+        vocabulary.push({
+          emoji: formattedEmoji,
+          word: wordInput,
+          category: categoryInput
+        });
+
+        document.getElementById('add-emoji').value = '';
+        document.getElementById('add-word').value = '';
+
+        renderVocabList();
+      });
+
+      document.getElementById('btn-reset-vocab').addEventListener('click', () => {
+        vocabulary = [...defaultVocabulary];
+        renderVocabList();
+      });
+
+      document.getElementById('btn-save-teacher').addEventListener('click', () => {
+        systemConfig.timeLimit = parseInt(document.getElementById('cfg-timer').value) || 60;
+        systemConfig.audioEnabled = document.getElementById('cfg-audio').checked;
+        gameState.audioEnabled = systemConfig.audioEnabled;
+
+        modalTeacher.classList.add('hidden');
+      });
+    });
+  </script>
+</body>
+</html>
+
